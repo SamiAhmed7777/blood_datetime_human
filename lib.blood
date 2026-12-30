@@ -1,0 +1,231 @@
+namespace blood_datetime_human
+
+// Human-friendly time layer over std.time. UTC only, English only.
+
+const DAY_NS: i64 = 86400000000000i64
+const HOUR_NS: i64 = 3600000000000i64
+const MIN_NS: i64 = 60000000000i64
+const SEC_NS: i64 = 1000000000i64
+
+@derive(Copy, Eq, Show)
+pub enum ParseError {
+    Empty
+    Unknown
+    BadNumber
+    MissingUnit
+    Overflow
+}
+
+// ---------------------------------------------------------------- calendar helpers
+
+pub fn start_of_day(t: std.time.Timestamp) -> std.time.Timestamp {
+    let dt = std.time.utc(t)
+    let days = std.time.days_from_civil(dt.date)
+    std.time.Timestamp { ns: days * DAY_NS }
+}
+
+pub fn start_of_week(t: std.time.Timestamp) -> std.time.Timestamp {
+    let dt = std.time.utc(t)
+    let days = std.time.days_from_civil(dt.date)
+    let idx = weekday_index(std.time.weekday(dt.date))
+    std.time.Timestamp { ns: (days - idx) * DAY_NS }
+}
+
+pub fn start_of_month(t: std.time.Timestamp) -> std.time.Timestamp {
+    let dt = std.time.utc(t)
+    let first = std.time.Date { year: dt.date.year, month: dt.date.month, day: 1 }
+    let days = std.time.days_from_civil(first)
+    std.time.Timestamp { ns: days * DAY_NS }
+}
+
+priv fn weekday_index(w: std.time.Weekday) -> i64 {
+    match w {
+        std.time.Weekday.Mon => 0i64,
+        std.time.Weekday.Tue => 1i64,
+        std.time.Weekday.Wed => 2i64,
+        std.time.Weekday.Thu => 3i64,
+        std.time.Weekday.Fri => 4i64,
+        std.time.Weekday.Sat => 5i64,
+        std.time.Weekday.Sun => 6i64,
+    }
+}
+
+priv fn weekday_from_name(name: str) -> Option<i64> {
+    if name == "mon" || name == "monday" { return .Some(0i64) }
+    if name == "tue" || name == "tues" || name == "tuesday" { return .Some(1i64) }
+    if name == "wed" || name == "wednesday" { return .Some(2i64) }
+    if name == "thu" || name == "thur" || name == "thurs" || name == "thursday" { return .Some(3i64) }
+    if name == "fri" || name == "friday" { return .Some(4i64) }
+    if name == "sat" || name == "saturday" { return .Some(5i64) }
+    if name == "sun" || name == "sunday" { return .Some(6i64) }
+    .None
+}
+
+// ---------------------------------------------------------------- humanize
+
+priv fn plural(mut out: str, n: u64, unit: str) {
+    std.text.push_u64(mut out, n)
+    out.push(" ")
+    out.push(unit)
+    if n != 1u64 { out.push("s") }
+}
+
+// "just now" under 5s, then seconds/minutes/hours/days/weeks/months/years.
+// Past reads "3 days ago"; future reads "in 2 hours".
+pub fn humanize(ts: std.time.Timestamp, now: std.time.Timestamp) -> str {
+    let diff = now.ns - ts.ns
+    let future = diff < 0i64
+    let a = if future { -diff } else { diff }
+    let out: str = ""
+    if a < 5i64 * SEC_NS {
+        return "just now"
+    }
+    if future { out.push("in ") }
+    let n: u64 = 0
+    let unit: str = ""
+    if a < 60i64 * SEC_NS {
+        n = (a / SEC_NS).to_u64()
+        unit = "second"
+    } else if a < 3600i64 * SEC_NS {
+        n = (a / MIN_NS).to_u64()
+        unit = "minute"
+    } else if a < DAY_NS {
+        n = (a / HOUR_NS).to_u64()
+        unit = "hour"
+    } else if a < 7i64 * DAY_NS {
+        n = (a / DAY_NS).to_u64()
+        unit = "day"
+    } else if a < 30i64 * DAY_NS {
+        n = (a / (7i64 * DAY_NS)).to_u64()
+        unit = "week"
+    } else if a < 365i64 * DAY_NS {
+        n = (a / (30i64 * DAY_NS)).to_u64()
+        unit = "month"
+    } else {
+        n = (a / (365i64 * DAY_NS)).to_u64()
+        unit = "year"
+    }
+    plural(mut out, n, unit)
+    if !future { out.push(" ago") }
+    out
+}
+
+// ---------------------------------------------------------------- duration
+
+// Largest two non-zero units: "2h 5m", "1d 3h", "45s", "-2h 5m".
+pub fn format_duration(ns: i64) -> str {
+    let neg = ns < 0i64
+    let a = if neg { -ns } else { ns }
+    let out: str = ""
+    if neg { out.push("-") }
+    let d = a / DAY_NS
+    let h = (a % DAY_NS) / HOUR_NS
+    let m = (a % HOUR_NS) / MIN_NS
+    let s = a / SEC_NS
+    if d > 0i64 {
+        std.text.push_u64(mut out, d.to_u64())
+        out.push("d")
+        if h > 0i64 {
+            out.push(" ")
+            std.text.push_u64(mut out, h.to_u64())
+            out.push("h")
+        }
+    } else if h > 0i64 {
+        std.text.push_u64(mut out, h.to_u64())
+        out.push("h")
+        if m > 0i64 {
+            out.push(" ")
+            std.text.push_u64(mut out, m.to_u64())
+            out.push("m")
+        }
+    } else if m > 0i64 {
+        std.text.push_u64(mut out, m.to_u64())
+        out.push("m")
+        let rs = s % 60i64
+        if rs > 0i64 {
+            out.push(" ")
+            std.text.push_u64(mut out, rs.to_u64())
+            out.push("s")
+        }
+    } else {
+        std.text.push_u64(mut out, s.to_u64())
+        out.push("s")
+    }
+    out
+}
+
+// ---------------------------------------------------------------- parse_rel
+
+priv fn parse_count(tok: str) -> Option<u64> {
+    if tok.len() == 0 || tok.len() > 6 { return .None }
+    let n: u64 = 0
+    for i in 0..tok.len() {
+        let b = tok.byte(i)
+        if b < 48u8 || b > 57u8 { return .None }
+        n = n * 10u64 + (b - 48u8).to_u64()
+    }
+    .Some(n)
+}
+
+priv fn unit_ns(u: str) -> Option<i64> {
+    if u == "s" || u == "sec" || u == "secs" || u == "second" || u == "seconds" { return .Some(SEC_NS) }
+    if u == "m" || u == "min" || u == "mins" || u == "minute" || u == "minutes" { return .Some(MIN_NS) }
+    if u == "h" || u == "hr" || u == "hrs" || u == "hour" || u == "hours" { return .Some(HOUR_NS) }
+    if u == "d" || u == "day" || u == "days" { return .Some(DAY_NS) }
+    if u == "w" || u == "week" || u == "weeks" { return .Some(7i64 * DAY_NS) }
+    if u == "mo" || u == "month" || u == "months" { return .Some(30i64 * DAY_NS) }
+    if u == "y" || u == "year" || u == "years" { return .Some(365i64 * DAY_NS) }
+    .None
+}
+
+// "now", "today", "tomorrow", "yesterday", "next <weekday>", "last <weekday>",
+// "in N <unit>", "N <unit> ago". Weekdays land at 00:00 UTC and are strict
+// (next Wednesday from a Wednesday is 7 days later). Case-insensitive.
+pub fn parse_rel(phrase: str, now: std.time.Timestamp) -> std.time.Timestamp fails { ParseError } {
+    let lower = std.text.ascii_lower_str(phrase.trim())
+    let parts = std.text.split_whitespace(lower)
+    let n = parts.len()
+    if n == 0 { fail ParseError.Empty }
+    if n == 1 {
+        let p = parts[0]
+        if p == "now" { return now }
+        if p == "today" { return start_of_day(now) }
+        if p == "tomorrow" { return std.time.Timestamp { ns: start_of_day(now).ns + DAY_NS } }
+        if p == "yesterday" { return std.time.Timestamp { ns: start_of_day(now).ns - DAY_NS } }
+        fail ParseError.Unknown
+    }
+    if n == 2 {
+        let p0 = parts[0]
+        if p0 == "next" || p0 == "last" {
+            let .Some(target) = weekday_from_name(parts[1]) else { fail ParseError.Unknown }
+            let day = start_of_day(now)
+            let today = weekday_index(std.time.weekday(std.time.utc(day).date))
+            let mut_delta: i64 = target - today
+            if p0 == "next" {
+                if mut_delta <= 0i64 { mut_delta += 7i64 }
+            } else {
+                if mut_delta >= 0i64 { mut_delta -= 7i64 }
+            }
+            return std.time.Timestamp { ns: day.ns + mut_delta * DAY_NS }
+        }
+        fail ParseError.Unknown
+    }
+    if n == 3 {
+        if parts[0] == "in" {
+            let .Some(count) = parse_count(parts[1]) else { fail ParseError.BadNumber }
+            let .Some(mult) = unit_ns(parts[2]) else { fail ParseError.MissingUnit }
+            if count > 200u64 { fail ParseError.Overflow }
+            let total = (count * mult.to_u64()).to_i64()
+            return std.time.Timestamp { ns: now.ns + total }
+        }
+        if parts[2] == "ago" {
+            let .Some(count) = parse_count(parts[0]) else { fail ParseError.BadNumber }
+            let .Some(mult) = unit_ns(parts[1]) else { fail ParseError.MissingUnit }
+            if count > 200u64 { fail ParseError.Overflow }
+            let total = (count * mult.to_u64()).to_i64()
+            return std.time.Timestamp { ns: now.ns - total }
+        }
+        fail ParseError.Unknown
+    }
+    fail ParseError.Unknown
+}

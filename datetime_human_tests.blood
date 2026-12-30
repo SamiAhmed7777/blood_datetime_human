@@ -1,0 +1,166 @@
+namespace blood_datetime_human
+
+// Vectors cross-computed with an independent Python implementation (UTC, no leap seconds).
+
+const NOW_NS: i64 = 1798632000000000000i64
+
+test "humanize vectors" {
+    let now = std.time.Timestamp { ns: NOW_NS }
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (0i64) * 1000000000i64 }, now) == "just now"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (0i64) * 1000000000i64 }, now) == "just now"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-3i64) * 1000000000i64 }, now) == "just now"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (3i64) * 1000000000i64 }, now) == "just now"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-5i64) * 1000000000i64 }, now) == "5 seconds ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (5i64) * 1000000000i64 }, now) == "in 5 seconds"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-44i64) * 1000000000i64 }, now) == "44 seconds ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (44i64) * 1000000000i64 }, now) == "in 44 seconds"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-59i64) * 1000000000i64 }, now) == "59 seconds ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (59i64) * 1000000000i64 }, now) == "in 59 seconds"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-60i64) * 1000000000i64 }, now) == "1 minute ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (60i64) * 1000000000i64 }, now) == "in 1 minute"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-89i64) * 1000000000i64 }, now) == "1 minute ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (89i64) * 1000000000i64 }, now) == "in 1 minute"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-120i64) * 1000000000i64 }, now) == "2 minutes ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (120i64) * 1000000000i64 }, now) == "in 2 minutes"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-3599i64) * 1000000000i64 }, now) == "59 minutes ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (3599i64) * 1000000000i64 }, now) == "in 59 minutes"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-3600i64) * 1000000000i64 }, now) == "1 hour ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (3600i64) * 1000000000i64 }, now) == "in 1 hour"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-7200i64) * 1000000000i64 }, now) == "2 hours ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (7200i64) * 1000000000i64 }, now) == "in 2 hours"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-86399i64) * 1000000000i64 }, now) == "23 hours ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (86399i64) * 1000000000i64 }, now) == "in 23 hours"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-86400i64) * 1000000000i64 }, now) == "1 day ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (86400i64) * 1000000000i64 }, now) == "in 1 day"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-172800i64) * 1000000000i64 }, now) == "2 days ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (172800i64) * 1000000000i64 }, now) == "in 2 days"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-518400i64) * 1000000000i64 }, now) == "6 days ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (518400i64) * 1000000000i64 }, now) == "in 6 days"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-604800i64) * 1000000000i64 }, now) == "1 week ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (604800i64) * 1000000000i64 }, now) == "in 1 week"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-1123200i64) * 1000000000i64 }, now) == "1 week ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (1123200i64) * 1000000000i64 }, now) == "in 1 week"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-2505600i64) * 1000000000i64 }, now) == "4 weeks ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (2505600i64) * 1000000000i64 }, now) == "in 4 weeks"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-2592000i64) * 1000000000i64 }, now) == "1 month ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (2592000i64) * 1000000000i64 }, now) == "in 1 month"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-5097600i64) * 1000000000i64 }, now) == "1 month ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (5097600i64) * 1000000000i64 }, now) == "in 1 month"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-5184000i64) * 1000000000i64 }, now) == "2 months ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (5184000i64) * 1000000000i64 }, now) == "in 2 months"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-31449600i64) * 1000000000i64 }, now) == "12 months ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (31449600i64) * 1000000000i64 }, now) == "in 12 months"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-31536000i64) * 1000000000i64 }, now) == "1 year ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (31536000i64) * 1000000000i64 }, now) == "in 1 year"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-63072000i64) * 1000000000i64 }, now) == "2 years ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (63072000i64) * 1000000000i64 }, now) == "in 2 years"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (-315360000i64) * 1000000000i64 }, now) == "10 years ago"
+    assert humanize(std.time.Timestamp { ns: NOW_NS + (315360000i64) * 1000000000i64 }, now) == "in 10 years"
+}
+
+test "format duration vectors" {
+    assert format_duration(0i64) == "0s"
+    assert format_duration(45000000000i64) == "45s"
+    assert format_duration(125000000000i64) == "2m 5s"
+    assert format_duration(7500000000000i64) == "2h 5m"
+    assert format_duration(90000000000000i64) == "1d 1h"
+    assert format_duration(86400000000000i64) == "1d"
+    assert format_duration(97200000000000i64) == "1d 3h"
+    assert format_duration(259200000000000i64) == "3d"
+    assert format_duration(7500000000000i64) == "2h 5m"
+    assert format_duration(61000000000i64) == "1m 1s"
+    assert format_duration(-7500000000000i64) == "-2h 5m"
+    assert format_duration(999999999i64) == "0s"
+    assert format_duration(30000000000i64) == "30s"
+}
+
+test "parse_rel vectors" {
+    let now = std.time.Timestamp { ns: NOW_NS }
+    assert (parse_rel("now", now)?).ns == 1798632000000000000i64
+    assert (parse_rel("today", now)?).ns == 1798588800000000000i64
+    assert (parse_rel("tomorrow", now)?).ns == 1798675200000000000i64
+    assert (parse_rel("yesterday", now)?).ns == 1798502400000000000i64
+    assert (parse_rel("next monday", now)?).ns == 1799020800000000000i64
+    assert (parse_rel("last friday", now)?).ns == 1798156800000000000i64
+    assert (parse_rel("next wednesday", now)?).ns == 1799193600000000000i64
+    assert (parse_rel("last wednesday", now)?).ns == 1797984000000000000i64
+    assert (parse_rel("next sunday", now)?).ns == 1798934400000000000i64
+    assert (parse_rel("last sunday", now)?).ns == 1798329600000000000i64
+    assert (parse_rel("in 2 hours", now)?).ns == 1798639200000000000i64
+    assert (parse_rel("in 3 days", now)?).ns == 1798891200000000000i64
+    assert (parse_rel("5 minutes ago", now)?).ns == 1798631700000000000i64
+    assert (parse_rel("1 week ago", now)?).ns == 1798027200000000000i64
+    assert (parse_rel("2 months ago", now)?).ns == 1793448000000000000i64
+    assert (parse_rel("in 1 year", now)?).ns == 1830168000000000000i64
+    assert (parse_rel("In 2 Hours", now)?).ns == 1798639200000000000i64
+    assert (parse_rel("in 30 seconds", now)?).ns == 1798632030000000000i64
+    assert (parse_rel("2 years ago", now)?).ns == 1735560000000000000i64
+    assert (parse_rel("next mon", now)?).ns == 1799020800000000000i64
+    assert (parse_rel("last fri", now)?).ns == 1798156800000000000i64
+}
+
+test "start_of helpers" {
+    let now = std.time.Timestamp { ns: NOW_NS }
+    assert start_of_day(now).ns == 1798588800000000000i64
+    assert start_of_week(now).ns == 1798416000000000000i64
+    assert start_of_month(now).ns == 1796083200000000000i64
+    let mid = std.time.Timestamp { ns: 1798632000000000000i64 - 86400000000000i64 * 2i64 }
+    assert start_of_day(mid).ns == 1798416000000000000i64
+    assert start_of_week(mid).ns == 1798416000000000000i64
+    assert start_of_month(mid).ns == 1796083200000000000i64
+}
+
+priv fn fails_with(phrase: str, now: std.time.Timestamp, want: ParseError) -> bool {
+    try {
+        let _t = parse_rel(phrase, now)?
+        false
+    } catch {
+        ParseError.Empty => want == ParseError.Empty,
+        ParseError.Unknown => want == ParseError.Unknown,
+        ParseError.BadNumber => want == ParseError.BadNumber,
+        ParseError.MissingUnit => want == ParseError.MissingUnit,
+        ParseError.Overflow => want == ParseError.Overflow,
+    }
+}
+
+test "parse_rel rejects bad phrases" {
+    let now = std.time.Timestamp { ns: NOW_NS }
+    assert fails_with("", now, ParseError.Empty)
+    assert fails_with("   ", now, ParseError.Empty)
+    assert fails_with("soon", now, ParseError.Unknown)
+    assert fails_with("in two hours", now, ParseError.BadNumber)
+    assert fails_with("in 2", now, ParseError.Unknown)
+    assert fails_with("2 hours", now, ParseError.Unknown)
+    assert fails_with("next", now, ParseError.Unknown)
+    assert fails_with("next someday", now, ParseError.Unknown)
+    assert fails_with("in 2 fortnights", now, ParseError.MissingUnit)
+    assert fails_with("2 fortnights ago", now, ParseError.MissingUnit)
+    assert fails_with("in 201 years", now, ParseError.Overflow)
+    assert fails_with("in -1 days", now, ParseError.BadNumber)
+    assert fails_with("yesterday 5", now, ParseError.Unknown)
+}
+
+test "humanize round-trips through parse_rel" {
+    let now = std.time.Timestamp { ns: NOW_NS }
+    let ts1 = std.time.Timestamp { ns: NOW_NS - 3i64 * 86400000000000i64 }
+    assert humanize(ts1, now) == "3 days ago"
+    assert (parse_rel(humanize(ts1, now), now)?).ns == ts1.ns
+    let ts2 = std.time.Timestamp { ns: NOW_NS + 2i64 * 3600000000000i64 }
+    assert humanize(ts2, now) == "in 2 hours"
+    assert (parse_rel(humanize(ts2, now), now)?).ns == ts2.ns
+    let ts3 = std.time.Timestamp { ns: NOW_NS - 45i64 * 1000000000i64 }
+    assert humanize(ts3, now) == "45 seconds ago"
+    assert (parse_rel(humanize(ts3, now), now)?).ns == ts3.ns
+    let ts4 = std.time.Timestamp { ns: NOW_NS - 14i64 * 86400000000000i64 }
+    assert humanize(ts4, now) == "2 weeks ago"
+    assert (parse_rel(humanize(ts4, now), now)?).ns == ts4.ns
+    let ts5 = std.time.Timestamp { ns: NOW_NS - 90i64 * 86400000000000i64 }
+    assert humanize(ts5, now) == "3 months ago"
+    assert (parse_rel(humanize(ts5, now), now)?).ns == ts5.ns
+    let ts6 = std.time.Timestamp { ns: NOW_NS - 730i64 * 86400000000000i64 }
+    assert humanize(ts6, now) == "2 years ago"
+    assert (parse_rel(humanize(ts6, now), now)?).ns == ts6.ns
+    let ts7 = std.time.Timestamp { ns: NOW_NS - 1i64 * 3600000000000i64 }
+    assert humanize(ts7, now) == "1 hour ago"
+    assert (parse_rel(humanize(ts7, now), now)?).ns == ts7.ns
+}
